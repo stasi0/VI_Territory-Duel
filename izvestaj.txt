@@ -1,0 +1,45 @@
+Prva faza: stanje igre i korisnički interfejs
+1. Predstavljanje stanja
+Za svako polje table čuvaju se dve informacije: boja (jedna od K mogućih boja) i vlasnik (neutralno polje, P1 ili P2). Tabla je predstavljena matricom N × N čiji su elementi objekti klase Polje. Stanje igre, opisano klasom GameState, pored table sadrži broj boja i igrača koji je na potezu.
+
+2. Početno stanje
+Pri kreiranju table svakom polju se nasumično dodeljuje boja. Gornje levo polje pripada igraču P1, donje desno igraču P2, a sva ostala polja su neutralna.
+
+3. Unos parametara
+Korisnik unosi dimenziju table (ceo broj od 2 do 30) i broj boja (ceo broj od 2 do 15) i bira koji igrač igra prvi. Ako unete vrednosti nisu u dozvoljenom opsegu, program o tome obaveštava korisnika.
+
+4. Prikaz table i unos poteza
+Program može da prikaže tablu u bilo kom stanju igre. Polja igrača P1 označena su crnim, a polja igrača P2 belim tačkicama. Potez se sastoji od izbora boje, a ukoliko izabrana boja nije dozvoljena, korisnik dobija odgovarajuće obaveštenje.
+
+--------------------------------------------------------------
+
+Druga faza: operator promene stanja
+1. Izvršavanje poteza
+Izborom boje igrač osvaja sva neutralna polja te boje koja su povezana sa njegovim regionom, a zatim ceo njegov region dobija izabranu boju. Ako se regioni dodiruju, igrač izborom trenutne boje protivnika osvaja ceo protivnički region. Nakon poteza proverava se da li je igra završena i, ukoliko nije, na potezu je drugi igrač.
+
+2. Kraj igre
+Igra se završava kada jedan igrač izgubi celu teritoriju ili kada nema dozvoljenih poteza. U drugom slučaju pobeđuje igrač sa više polja, a ako je broj polja jednak, rezultat je nerešen.
+
+3. Korišćeni koncepti
+Polja koja igrač može da osvoji pronalaze se pretragom u širinu (BFS). Pretraga koristi red za polja koja tek treba obraditi i skup za već posećena polja. Za generisanje novih stanja koristi se duboko kopiranje (deepcopy), pa promene u jednom stanju ne utiču na ostala. Igra se čuva i učitava u JSON formatu, uz proveru ispravnosti podataka.
+
+4. Važnije funkcije
+Funkcija polja_za_osvajanje pronalazi neutralna polja koja se osvajaju izabranom bojom, dok regioni_se_dodiruju proverava da li postoje susedna polja dva igrača. Dozvoljene boje određuje funkcija dozvoljeni_potezi, a proveri_potez proverava izabranu boju. Funkcija moze_da_osvoji utvrđuje da li boja donosi nova polja ili protivnički region.
+Potez se izvršava funkcijom odigraj_potez, a završetak igre i pobednika određuje proveri_kraj_igre. Funkcija nova_stanja generiše stanja za sve dozvoljene poteze, dok sacuvaj_igru i ucitaj_igru služe za čuvanje i učitavanje igre.
+
+--------------------------------------------------------------
+
+Treća faza: Min-Max algoritam i heuristika
+1. Min-Max sa alfa-beta odsecanjem
+Funkcija najbolji_potez prima trenutno stanje igre i maksimalnu dubinu pretrage, a vraća boju koju računar treba da izabere za igrača na potezu. Stablo igre pretražuje se rekurzivno: u MAX čvorovima na potezu je računar, a u MIN čvorovima protivnik. Grana se odseca kada vrednost alfa dostigne ili premaši vrednost beta. Potezi koji osvajaju više polja ispituju se prvi, što doprinosi većem broju odsecanja. Radi brzine, pretraga koristi kompaktnu klasu Stanje umesto dubokog kopiranja celog stanja igre.
+
+4.2. Heuristička funkcija
+Kada se dostigne zadata dubina, stanje se procenjuje iz ugla računara po formuli:
+ocena = 10 · razlika polja + 3 · razlika fronta + 4 · razlika teritorije
+Razlika polja je razlika u veličini regiona računara i protivnika. Front čine neutralna polja koja se graniče sa regionom i pokazuje mogućnost daljeg širenja. Teritoriju čine neutralna polja do kojih jedan igrač može da stigne pre drugog.
+
+3. Završna stanja
+Pobedničko stanje ima najveću, a izgubljeno najmanju ocenu, dok se nerešen ishod ocenjuje nulom. Pri tome se brža pobeda i kasniji poraz smatraju boljim. Ako se regioni dodiruju, igrač na potezu može u potpunosti da osvoji protivnički region, pa se takvo stanje odmah ocenjuje kao njegova pobeda.
+
+4. Partija čoveka i računara
+Klasa IgraProtivRacunara proširuje postojeći interfejs. Korisnik bira da li je prvi na potezu čovek ili računar i zadaje dubinu pretrage od 1 do 8. Računar svoje poteze igra automatski. Uz oznake P1 i P2, kao i u poruci o pobedniku, prikazuje se da li je reč o čoveku ili računaru.
